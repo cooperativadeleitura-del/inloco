@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Missão Formação In Loco — Jogo</title>
+  <style>
+    :root{--bg:#f6f8fb;--card:#ffffff;--accent:#0b6efd;--muted:#6b7280}
+    body{font-family:Inter,system-ui,Segoe UI,Arial;margin:0;background:var(--bg);color:#111}
+    .wrap{max-width:900px;margin:32px auto;padding:20px}
+    header{display:flex;align-items:center;gap:16px}
+    h1{margin:0;font-size:1.4rem}
+    p.lead{margin:6px 0 18px;color:var(--muted)}
+    .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 18px rgba(15,23,42,0.06)}
+    .center{display:flex;align-items:center;justify-content:center}
+    #startScreen{display:grid;gap:12px}
+    button{background:var(--accent);color:#fff;padding:10px 14px;border:0;border-radius:8px;cursor:pointer;font-weight:600}
+    .mutebtn{background:#e6eefc;color:var(--accent);font-weight:600}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    .question{font-weight:700;margin-bottom:8px}
+    .options{display:grid;gap:8px;}
+    .opt{padding:10px;border-radius:8px;border:1px solid #e6e9ef;cursor:pointer}
+    .opt:hover{background:#f3f7ff}
+    .opt.correct{border-color:#16a34a;background:#ecfdf5}
+    .opt.wrong{border-color:#dc2626;background:#fff1f2}
+    .meta{font-size:0.9rem;color:var(--muted);margin-top:10px}
+    .progress{height:12px;background:#e6eefc;border-radius:999px;overflow:hidden}
+    .progress > i{display:block;height:100%;background:var(--accent);width:0%}
+    footer{margin-top:18px;display:flex;justify-content:space-between;align-items:center}
+    .review{margin-top:14px}
+    .badge{display:inline-block;padding:6px 10px;border-radius:999px;background:#eef2ff;color:var(--accent);font-weight:600}
+    @media(max-width:640px){.wrap{margin:12px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="card" style="padding:12px 14px;display:flex;gap:12px;align-items:center">
+        <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><rect rx='8' width='40' height='40' fill='%230b6efd'/><text x='50%' y='55%' font-size='20' fill='white' text-anchor='middle' font-family='Arial' font-weight='700'>Mat²</text></svg>" alt="logo" style="width:40px;height:40px;border-radius:8px"/>
+        <div>
+          <h1>Missão Formação In Loco — Regra ABCD</h1>
+          <p class="lead">Jogo de múltipla escolha: entenda cada etapa e o papel do FA e do cursista.</p>
+        </div>
+      </div>
+    </header>
+
+    <main style="margin-top:18px">
+      <div class="card">
+        <div id="startScreen">
+          <div>
+            <p>Este jogo contém perguntas sobre as etapas <strong>Articular, Buscar, Conhecer e Dialogar</strong> e descreve ações do <strong>Formador Articulador (FA)</strong> e do <strong>cursista</strong>. Você pode responder, ver correção imediata e revisar as explicações.</p>
+            <p class="meta">Instruções rápidas: escolha uma alternativa por questão. Ao final, veja sua pontuação e um resumo com os papeis em cada etapa.</p>
+          </div>
+          <div class="controls">
+            <button id="startBtn">Começar o jogo</button>
+            <button id="practiceBtn" class="mutebtn">Modo Prática (feedback imediato)</button>
+            <button id="downloadBtn" style="background:#111;color:#fff">Salvar HTML</button>
+          </div>
+        </div>
+
+        <div id="quizArea" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <div class="badge" id="stageBadge">Etapa: -</div>
+            <div style="width:48%">
+              <div class="progress" aria-hidden><i id="progBar"></i></div>
+            </div>
+            <div style="font-weight:700">Questão <span id="qIndex">1</span>/<span id="qTotal">1</span></div>
+          </div>
+
+          <div id="questionCard" class="question">Pergunta</div>
+          <div id="options" class="options"></div>
+          <div class="meta" id="explanation" style="display:none"></div>
+          <div id="feedback" class="meta" style="display:none;font-weight:700"></div>
+
+          <footer>
+            <div>
+              <button id="nextBtn" style="display:none">Próxima</button>
+              <button id="skipBtn" class="mutebtn">Pular</button>
+            </div>
+            <div id="scoreBox" style="font-weight:700">Pontuação: 0</div>
+          </footer>
+        </div>
+
+        <div id="resultArea" style="display:none">
+          <h3>Resultado</h3>
+          <p id="finalScore" style="font-size:1.2rem;font-weight:700"></p>
+          <div id="reviewList" class="review"></div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button id="retryBtn">Jogar novamente</button>
+            <button id="exportBtn" class="mutebtn">Exportar resumo (texto)</button>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h4>Resumo rápido: funções por etapa (FA | cursista)</h4>
+        <ul id="summaryList">
+          <li><strong>Articular</strong> — FA: construir vínculo e propor visita | Cursista: compartilhar prática e aceitar a proposta.</li>
+          <li><strong>Buscar</strong> — FA: formalizar e planejar; enviar carta | Cursista: contatar gestão e apresentar plano.</li>
+          <li><strong>Conhecer</strong> — FA: observar eticamente e registrar | Cursista: conduzir aula conforme o plano.</li>
+          <li><strong>Dialogar</strong> — FA: devolutiva e arquivar registros | Cursista: ouvir, refletir e planejar próximos passos.</li>
+        </ul>
+      </div>
+    <div class="card" style="margin-top:12px;text-align:center;font-weight:600;color:#0b6efd">Gamificação desenvolvida pelo Polo - SBC</div>
+    </main>
+
+  </div>
+
+  <audio id="sndCorrect" src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=" ></audio>
+<audio id="sndWrong" src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=" ></audio>
+<script>
+    // Perguntas: título, opções, index da correta, etapa, explicação
+    const questions = [
+      {q:'Qual é o foco principal da etapa Articular?',
+       opts:['Planejar a visita formal à escola','Construir relação de confiança e identificar a demanda','Observar a aula do cursista','Produzir o relatório final'],
+       a:1, stage:'Articular', exp:'Articular busca estabelecer vínculo e identificar necessidades entre FA e cursista.'},
+      {q:'O que é papel do FA na etapa Articular?',
+       opts:['Enviar a carta de apresentação para a escola','Construir canais de comunicação e propor a Formação In Loco','Ministrar a aula no lugar do cursista','Definir sozinho os objetivos da visita'],
+       a:1, stage:'Articular', exp:'O FA abre diálogo, cria vínculo e propõe a visita, incentivando a prática.'},
+      {q:'O que é papel do cursista na etapa Articular?',
+       opts:['Elaborar relatório de observação','Conduzir reunião com a equipe gestora','Compartilhar sua prática e aceitar a proposta da visita','Registrar evidências durante a visita'],
+       a:2, stage:'Articular', exp:'O cursista expõe sua prática e manifesta interesse na visita.'},
+      {q:'Quem deve fazer o primeiro contato com a gestão escolar?',
+       opts:['O FA por telefone','O FA por e-mail direto','O cursista, presencialmente ou por comunicação interna','A coordenação da pós-graduação'],
+       a:2, stage:'Buscar', exp:'O cursista apresenta a proposta e verifica a viabilidade com a gestão.'},
+      {q:'O que é responsabilidade do FA na etapa Buscar (Parte 2)?',
+       opts:['Participar da aula como observador passivo','Enviar a carta de apresentação formal à gestão da escola','Solicitar materiais didáticos ao cursista','Conduzir a devolutiva pós-visita'],
+       a:1, stage:'Buscar', exp:'O FA formaliza o pedido via e-mail após aceite inicial.'},
+      {q:'Qual ação pertence ao cursista na etapa Buscar (planejamento)?',
+       opts:['Definir sozinho o foco da observação','Participar da reunião de planejamento apresentando seu plano de aula','Enviar a carta formal de autorização','Fazer os registros durante a visita'],
+       a:1, stage:'Buscar', exp:'O cursista traz seu plano e alinha objetivos e expectativas.'},
+      {q:'O que o FA deve fazer ao chegar na escola?',
+       opts:['Ir direto para a sala de aula sem avisar','Entregar um relatório impresso à gestão','Apresentar-se à equipe gestora e à turma, conforme combinado','Replanejar a visita ao chegar'],
+       a:2, stage:'Conhecer', exp:'O FA mantém postura ética e transparente ao se apresentar.'},
+      {q:'Qual é o papel do FA durante a aula?',
+       opts:['Interromper para corrigir o cursista','Ministrar a aula junto com o professor','Observar e registrar evidências conforme o que foi combinado','Avaliar formalmente os estudantes'],
+       a:2, stage:'Conhecer', exp:'A observação é colaborativa, ética e sem interferência.'},
+      {q:'O que o cursista deve fazer durante a visita?',
+       opts:['Modificar a aula para impressionar o FA','Conduzir a aula normalmente, conforme o plano acordado','Fazer registros da observação','Entregar relatório para a gestão no final'],
+       a:1, stage:'Conhecer', exp:'O professor realiza sua prática como de costume.'},
+      {q:'O que caracteriza a devolutiva pós-visita?',
+       opts:['O FA envia uma nota de avaliação','O cursista escreve sozinho um relatório de autocrítica','Uma conversa dialogada com pontos fortes, desafios e próximos passos','Uma reunião com a gestão escolar obrigatoriamente'],
+       a:2, stage:'Dialogar', exp:'A devolutiva é colaborativa e reflexiva entre FA e cursista.'},
+      {q:'Após a devolutiva, o que o FA deve fazer?',
+       opts:['Arquivar plano e registros da visita','Enviar um relatório para os familiares dos alunos','Replanejar a aula do cursista','Solicitar mudança de escola'],
+       a:0, stage:'Dialogar', exp:'A documentação deve ser armazenada adequadamente pelo FA.'},
+      {q:'O que o cursista faz na etapa Dialogar?',
+       opts:['Nega os apontamentos e encerra a conversa','Reescreve totalmente seu plano de aula','Compartilha percepções e reflete sobre melhorias possíveis','Prepara uma aula-show para a próxima visita'],
+       a:2, stage:'Dialogar', exp:'O cursista participa ativamente da reflexão formativa.'},
+      {q:'A Formação In Loco pode ser definida como:',
+       opts:['Uma inspeção avaliativa da prática docente','Uma atividade obrigatória de fiscalização pedagógica','Um processo colaborativo de desenvolvimento profissional realizado na escola do cursista, em parceria com o FA','Uma aula demonstrativa do FA para os alunos do cursista'],
+       a:2, stage:'Geral', exp:'Formação In Loco é formativa, colaborativa, ética e construída com diálogo.'}
+    ];
+
+    // Estado
+    let idx=0, score=0, modePractice=false;
+    const total = questions.length;
+
+    const startBtn=document.getElementById('startBtn');
+    const practiceBtn=document.getElementById('practiceBtn');
+    const quizArea=document.getElementById('quizArea');
+    const startScreen=document.getElementById('startScreen');
+    const questionEl=document.getElementById('questionCard');
+    const optionsEl=document.getElementById('options');
+    const qIndex=document.getElementById('qIndex');
+    const qTotal=document.getElementById('qTotal');
+    const progBar=document.getElementById('progBar');
+    const nextBtn=document.getElementById('nextBtn');
+    const skipBtn=document.getElementById('skipBtn');
+    const explanationEl=document.getElementById('explanation');
+    const scoreBox=document.getElementById('scoreBox');
+    const stageBadge=document.getElementById('stageBadge');
+    const resultArea=document.getElementById('resultArea');
+    const finalScore=document.getElementById('finalScore');
+    const reviewList=document.getElementById('reviewList');
+    const qTotalEl=document.getElementById('qTotal');
+
+    qTotalEl.textContent = total;
+
+    startBtn.onclick = () => { modePractice=false; begin(); };
+    practiceBtn.onclick = () => { modePractice=true; begin(); };
+
+    function begin(){
+      startScreen.style.display='none';
+      quizArea.style.display='block';
+      idx=0;score=0;updateScore();render();
+    }
+
+    function render(){
+      const item = questions[idx];
+      qIndex.textContent = idx+1;
+      stageBadge.textContent = 'Etapa: ' + item.stage;
+      questionEl.textContent = item.q;
+      optionsEl.innerHTML='';
+      explanationEl.style.display='none';
+      nextBtn.style.display='none';
+      // create options
+      item.opts.forEach((opt,i)=>{
+        const d=document.createElement('div');
+        d.className='opt';
+        d.textContent = String.fromCharCode(65+i)+'. ' + opt;
+        d.onclick = ()=> choose(i,d);
+        optionsEl.appendChild(d);
+      });
+      progBar.style.width = ((idx)/total*100)+'%';
+    }
+
+    function choose(choiceElIndex, el){
+      const feedbackEl = document.getElementById('feedback');
+      feedbackEl.style.display='none';
+      const item = questions[idx];
+      // disable clicks
+      Array.from(optionsEl.children).forEach(n=>n.onclick=null);
+      const correct = item.a;
+      if(choiceElIndex===correct){
+        score++;
+        el.classList.add('correct');
+        feedbackEl.textContent = 'Resposta correta!';
+        feedbackEl.style.color = '#16a34a';
+        document.getElementById('sndCorrect').play();
+      } else {
+        el.classList.add('wrong');
+        optionsEl.children[correct].classList.add('correct');
+        feedbackEl.textContent = 'Resposta incorreta.';
+        feedbackEl.style.color = '#dc2626';
+        document.getElementById('sndWrong').play();
+      }
+
+      updateScore();
+      explanationEl.style.display='block';
+      explanationEl.textContent = 'Explicação: ' + item.exp;
+      nextBtn.style.display='inline-block';
+
+      // if practice mode, allow immediate next; else just show
+      if(modePractice){ /* feedback already visible */ }
+    }
+
+    nextBtn.onclick = ()=>{
+      idx++;
+      if(idx<total) render();
+      else finish();
+    };
+
+    skipBtn.onclick = ()=>{
+      idx++;
+      if(idx<total) render(); else finish();
+    };
+
+    function updateScore(){ scoreBox.textContent = 'Pontuação: ' + score; }
+
+    function finish(){
+      quizArea.style.display='none';
+      resultArea.style.display='block';
+      finalScore.textContent = `Você acertou ${score} de ${total} questões (${Math.round(score/total*100)}%)`;
+      // build review
+      reviewList.innerHTML='';
+      questions.forEach((q,i)=>{
+        const div=document.createElement('div');
+        div.style.padding='8px';div.style.borderBottom='1px solid #f1f5f9';
+        const your = (i<idx && i < idx+1 && false) ? '' : ''; // not tracking per-question answers for simplicity
+        div.innerHTML = `<strong>Q${i+1}:</strong> ${q.q} <br><em>Resposta correta:</em> ${String.fromCharCode(65+q.a)}. ${q.opts[q.a]} <br><small>${q.exp}</small>`;
+        reviewList.appendChild(div);
+      });
+    }
+
+    document.getElementById('retryBtn').onclick = ()=>{
+      resultArea.style.display='none';
+      startScreen.style.display='grid';
+      quizArea.style.display='none';
+      score=0;idx=0;updateScore();
+    };
+
+    // Export plain text summary
+    document.getElementById('exportBtn').onclick = ()=>{
+      let txt = `Resumo do jogo - Formação In Loco\nResultado: ${score} de ${total}\n\nFunções por etapa:\n`;
+      document.querySelectorAll('#summaryList li').forEach(li=>{ txt += '- ' + li.textContent + '\n'; });
+      const blob=new Blob([txt],{type:'text/plain'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a'); a.href=url; a.download='resumo_formacao_in_loco.txt'; a.click(); URL.revokeObjectURL(url);
+    };
+
+    // Save HTML (trigger download of this file)
+    document.getElementById('downloadBtn').onclick = ()=>{
+      const html = '<!doctype html>' + document.documentElement.outerHTML;
+      const blob=new Blob([html],{type:'text/html'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a'); a.href=url; a.download='Missao_Formacao_In_Loco.html'; a.click(); URL.revokeObjectURL(url);
+    };
+
+  </script>
+</body>
+</html>
